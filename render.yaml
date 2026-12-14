@@ -9,12 +9,13 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .
+    # Peaks at about 530 MB, just over Starter's 512 MB.
     plan: standard
     region: virginia
     healthCheckPath: /api/auth/status
     disk:
       name: open-notebook-data
-      # Uploaded files and generated podcasts.
+      # Uploaded files, generated podcasts, and chat message history.
       mountPath: /app/data
       sizeGB: 10
     envVars:
