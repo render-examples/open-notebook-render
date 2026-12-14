@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+#
+# Open Notebook on Render: https://github.com/lfnovo/open-notebook
+services:
+  # The web UI, the API, and the background worker, in one container. The UI
+  # forwards /api/* to the API, so only one port is exposed.
+  - type: web
+    name: open-notebook
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: standard
+    region: virginia
+    healthCheckPath: /api/auth/status
+    disk:
+      name: open-notebook-data
+      # Uploaded files and generated podcasts.
+      mountPath: /app/data
+      sizeGB: 10
+    envVars:
+      - key: PORT
+        value: "8502"
+      # Enter this on the login page. API clients send it as
+      # `Authorization: Bearer <password>`. Upstream's default is no password.
+      - key: OPEN_NOTEBOOK_PASSWORD
+        generateValue: true
+      # Encrypts the AI provider keys you save in the app. Don't change it
+      # after saving keys, or they can't be decrypted.
+      - key: OPEN_NOTEBOOK_ENCRYPTION_KEY
+        generateValue: true
+      - key: SURREAL_ADDRESS
+        fromService:
+          type: pserv
+          name: surrealdb
+          property: hostport
+      - key: SURREAL_USER
+        value: root
+      - key: SURREAL_PASSWORD
+        fromService:
+          type: pserv
+          name: surrealdb
+          envVarKey: SURREAL_PASS
+      - key: SURREAL_NAMESPACE
+        value: open_notebook
+      - key: SURREAL_DATABASE
+        value: open_notebook
+
+  # The database. Private service: no public URL.
+  - type: pserv
+    name: surrealdb
+    runtime: docker
+    dockerfilePath: ./surrealdb/Dockerfile
+    dockerContext: ./surrealdb
+    plan: starter
+    region: virginia
+    disk:
+      name: surrealdb-data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: SURREAL_USER
+        value: root
+      - key: SURREAL_PASS
+        generateValue: true
