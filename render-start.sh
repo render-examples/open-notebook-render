@@ -14,6 +14,13 @@ if [ -z "${OPEN_NOTEBOOK_ENCRYPTION_KEY:-}" ]; then
   exit 1
 fi
 
+# The Blueprint passes SurrealDB's private address as host:port. The
+# background worker's database library would append the port again, so give
+# both the API and the worker a full URL.
+if [ -z "${SURREAL_URL:-}" ] && [ -n "${SURREAL_ADDRESS:-}" ]; then
+  export SURREAL_URL="ws://${SURREAL_ADDRESS}/rpc"
+fi
+
 # The browser calls the API through this service's public URL. Without
 # API_URL, the app would point it at port 5055, which Render doesn't expose.
 # Upstream allows API calls from any website when a password is set; limit
